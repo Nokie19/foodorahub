@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu — FoodoraHub</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body data-page="menu">
+
+<nav class="navbar">
+  <a href="{{ url_for('index') }}" class="nav-logo">
+    <svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="18" fill="#1a7a4a"/><text x="18" y="24" text-anchor="middle" font-size="20" fill="white">🍽</text></svg>
+    Foodora<span class="logo-dot">Hub</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('index') }}" class="hide-mobile">Home</a></li>
+    <li><a href="{{ url_for('menu') }}" class="active">Menu</a></li>
+    <li>
+      <a href="{{ url_for('cart') }}" class="nav-cart">
+        🛒 Cart
+        <span class="cart-badge" {% if cart_count == 0 %}style="display:none"{% endif %}>{{ cart_count }}</span>
+      </a>
+    </li>
+    {% if session.get('name') %}
+    <li class="hide-mobile nav-user">
+      <div class="avatar">{{ session['name'][0].upper() }}</div>
+      {{ session['name'].split()[0] }}
+    </li>
+    {% if session.get('role') == 'VENDOR' %}<li><a href="{{ url_for('vendor') }}">Dashboard</a></li>
+    {% elif session.get('role') == 'ADMIN' %}<li><a href="{{ url_for('admin') }}">Admin</a></li>{% endif %}
+    <li><a href="{{ url_for('logout') }}">Logout</a></li>
+    {% else %}
+    <li><a href="{{ url_for('login') }}">Login</a></li>
+    {% endif %}
+  </ul>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}<div class="flashes">{% for c,m in messages %}<div class="flash {{ c }}"><span class="flash-icon">{% if c == 'success' %}✓{% else %}⚠{% endif %}</span>{{ m }}</div>{% endfor %}</div>{% endif %}
+{% endwith %}
+
+<!-- Page header -->
+<div style="background: linear-gradient(135deg, var(--green-dark), var(--green)); padding: 2.5rem 2rem; color: white; text-align: center;">
+  <h1 style="color:white; font-size: clamp(1.8rem, 4vw, 2.8rem);">Our Full Menu</h1>
+  <p style="color:rgba(255,255,255,.85); margin-top:.5rem;">Fresh, authentic Kenyan cuisine from local vendors</p>
+</div>
+
+<div class="section">
+  <!-- Search & filters row -->
+  <div class="flex between wrap" style="gap:1rem; margin-bottom:1.5rem;">
+    <div class="menu-search">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="menuSearch" placeholder="Search meals…" value="{{ search }}">
+    </div>
+    <span style="color:var(--text-muted);font-size:.9rem;align-self:center;">
+      {{ foods|length }} item{{ 's' if foods|length != 1 }}
+    </span>
+  </div>
+
+  <!-- Category tabs -->
+  <div class="category-tabs">
+    {% for cat in ['All', 'Breakfast', 'Lunch', 'Dinner', 'Drinks'] %}
+    <button class="tab-btn {% if active_category == cat %}active{% endif %}" data-cat="{{ cat }}">
+      {% if cat == 'All' %}🍽️ All
+      {% elif cat == 'Breakfast' %}🍳 Breakfast
+      {% elif cat == 'Lunch' %}🍲 Lunch
+      {% elif cat == 'Dinner' %}🍖 Dinner
+      {% else %}🥤 Drinks{% endif %}
+    </button>
+    {% endfor %}
+  </div>
+
+  <!-- Food Grid -->
+  {% if foods %}
+  <div class="food-grid">
+    {% for food in foods %}
+    <div class="food-card-wrap card food-card" data-category="{{ food.category }}" data-name="{{ food.name }}">
+      <div class="food-img-wrap">
+        {% if food.image_path %}
+        <img src="{{ url_for('static', filename=food.image_path) }}" alt="{{ food.name }}" loading="lazy">
+        {% else %}
+        <div class="food-img-placeholder">
+          {% if food.category == 'Breakfast' %}🍳{% elif food.category == 'Lunch' %}🍲{% elif food.category == 'Dinner' %}🍖{% else %}🥤{% endif %}
+        </div>
+        {% endif %}
+        <span class="food-category">{{ food.category }}</span>
+      </div>
+      <div class="food-body">
+        <div class="food-name">{{ food.name }}</div>
+        <div class="food-vendor">📍 {{ food.vendor_name }}</div>
+        <div>
+          <span class="stars">
+            {% for i in range(1, 6) %}
+            <span class="{% if i <= food.avg_rating|round %}filled{% endif %}">★</span>
+            {% endfor %}
+          </span>
+          <span class="stars-count">
+            {% if food.rating_count > 0 %}
+            {{ "%.1f"|format(food.avg_rating) }} ({{ food.rating_count }})
+            {% else %}No ratings yet{% endif %}
+          </span>
+        </div>
+        <div class="food-footer">
+          <div class="price">KES {{ "%.0f"|format(food.price) }}</div>
+          <button class="btn btn-primary btn-sm add-to-cart-btn"
+                  data-food-id="{{ food.food_id }}"
+                  data-food-name="{{ food.name }}"
+                  data-price="{{ food.price }}">
+            + Add to Cart
+          </button>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div id="menuEmpty" class="empty-state hidden">
+    <div class="empty-icon">🔍</div>
+    <h3>No meals found</h3>
+    <p>Try a different search or category.</p>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🍽️</div>
+    <h3>Menu is empty</h3>
+    <p>Check back soon — our vendors are preparing amazing food!</p>
+  </div>
+  {% endif %}
+</div>
+
+<footer>
+  <p>© 2026 <strong>FoodoraHub</strong> — Kenyan Food Delivery 🇰🇪</p>
+</footer>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

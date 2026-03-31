@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Page Not Found — FoodoraHub</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+<nav class="navbar">
+  <a href="{{ url_for('index') }}" class="nav-logo">
+    <svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="18" fill="#1a7a4a"/><text x="18" y="24" text-anchor="middle" font-size="20" fill="white">🍽</text></svg>
+    Foodora<span class="logo-dot">Hub</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('index') }}">Home</a></li>
+    <li><a href="{{ url_for('menu') }}">Menu</a></li>
+    <li><a href="{{ url_for('cart') }}" class="nav-cart">🛒 Cart<span class="cart-badge" style="display:none">0</span></a></li>
+  </ul>
+</nav>
+<div style="min-height:70vh;display:flex;align-items:center;justify-content:center;">
+  <div class="empty-state">
+    <div class="empty-icon">😕</div>
+    <h2 style="font-size:5rem;color:var(--gray-300);font-family:'Playfair Display',serif;">404</h2>
+    <h3>Page Not Found</h3>
+    <p>The page you're looking for doesn't exist.</p>
+    <a href="{{ url_for('index') }}" class="btn btn-primary mt-3" style="margin-top:1.5rem;">Go Home</a>
+  </div>
+</div>
+<footer><p>© 2026 <strong>FoodoraHub</strong> 🇰🇪</p></footer>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

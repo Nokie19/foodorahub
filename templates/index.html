@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FoodoraHub — Kenya's Food Delivery Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>">
+</head>
+<body data-page="index">
+
+<!-- Navbar -->
+<nav class="navbar">
+  <a href="{{ url_for('index') }}" class="nav-logo">
+    <svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="18" fill="#1a7a4a"/><text x="18" y="24" text-anchor="middle" font-size="20" fill="white">🍽</text></svg>
+    Foodora<span class="logo-dot">Hub</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('index') }}" class="active hide-mobile">Home</a></li>
+    <li><a href="{{ url_for('menu') }}">Menu</a></li>
+    <li>
+      <a href="{{ url_for('cart') }}" class="nav-cart">
+        🛒 Cart
+        <span class="cart-badge" {% if cart_count == 0 %}style="display:none"{% endif %}>{{ cart_count }}</span>
+      </a>
+    </li>
+    {% if session.get('name') %}
+    <li class="nav-user hide-mobile">
+      <div class="avatar">{{ session['name'][0].upper() }}</div>
+      {{ session['name'].split()[0] }}
+    </li>
+    {% if session.get('role') == 'VENDOR' %}
+    <li><a href="{{ url_for('vendor') }}">Dashboard</a></li>
+    {% elif session.get('role') == 'ADMIN' %}
+    <li><a href="{{ url_for('admin') }}">Admin</a></li>
+    {% endif %}
+    <li><a href="{{ url_for('logout') }}">Logout</a></li>
+    {% else %}
+    <li><a href="{{ url_for('login') }}">Login</a></li>
+    {% endif %}
+  </ul>
+</nav>
+
+<!-- Flash messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flashes">
+  {% for category, message in messages %}
+  <div class="flash {{ category }}">
+    <span class="flash-icon">{% if category == 'success' %}✓{% else %}⚠{% endif %}</span>
+    {{ message }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">🇰🇪 Proudly Kenyan</div>
+    <h1>Delicious Food<br>Delivered to You</h1>
+    <p>From Mama Njeri's kitchen to your door — authentic Kenyan flavours, fresh daily.</p>
+    <form action="{{ url_for('menu') }}" method="GET" class="search-bar">
+      <input type="text" name="search" placeholder="Search nyama choma, ugali, chapati…">
+      <button type="submit">🔍 Find Food</button>
+    </form>
+  </div>
+</section>
+
+<!-- Featured Meals -->
+<div class="section">
+  <div class="section-header">
+    <div>
+      <h2>⭐ Featured Meals</h2>
+      <p class="section-subtitle">Top-rated dishes from our vendors</p>
+    </div>
+    <a href="{{ url_for('menu') }}" class="btn btn-outline">View All Menu →</a>
+  </div>
+
+  {% if featured %}
+  <div class="food-grid">
+    {% for food in featured %}
+    <div class="card food-card">
+      <div class="food-img-wrap">
+        {% if food.image_path %}
+        <img src="{{ url_for('static', filename=food.image_path) }}" alt="{{ food.name }}" loading="lazy">
+        {% else %}
+        <div class="food-img-placeholder">
+          {% if food.category == 'Breakfast' %}🍳
+          {% elif food.category == 'Lunch' %}🍲
+          {% elif food.category == 'Dinner' %}🍖
+          {% else %}🥤{% endif %}
+        </div>
+        {% endif %}
+        <span class="food-category">{{ food.category }}</span>
+      </div>
+      <div class="food-body">
+        <div class="food-name">{{ food.name }}</div>
+        <div class="food-vendor">📍 {{ food.vendor_name }}</div>
+        <div>
+          <span class="stars">
+            {% for i in range(1, 6) %}
+            <span class="{% if i <= food.avg_rating|round %}filled{% endif %}">★</span>
+            {% endfor %}
+          </span>
+          <span class="stars-count">({{ food.rating_count }})</span>
+        </div>
+        <div class="food-footer">
+          <div class="price">KES {{ "%.0f"|format(food.price) }} <span>/serving</span></div>
+          <button class="btn btn-primary btn-sm add-to-cart-btn"
+                  data-food-id="{{ food.food_id }}"
+                  data-food-name="{{ food.name }}"
+                  data-price="{{ food.price }}">
+            + Add to Cart
+          </button>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🍽️</div>
+    <h3>No featured meals yet</h3>
+    <p>Check back soon — our vendors are cooking!</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Promotions -->
+<div style="background: var(--green-light); padding: 3rem 0;">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <h2>🔥 Today's Offers</h2>
+        <p class="section-subtitle">Special deals, just for you</p>
+      </div>
+    </div>
+    <div class="promo-grid">
+      <div class="promo-card promo-1">
+        <h3>Free Delivery</h3>
+        <p>On your first order with FoodoraHub. No code needed!</p>
+        <span class="promo-tag">First Order</span>
+      </div>
+      <div class="promo-card promo-2">
+        <h3>Breakfast Special</h3>
+        <p>Order before 10am and get 10% off all breakfast items.</p>
+        <span class="promo-tag">Before 10am</span>
+      </div>
+      <div class="promo-card promo-3">
+        <h3>Refer a Friend</h3>
+        <p>Both you and your friend get KES 100 off your next order.</p>
+        <span class="promo-tag">Coming Soon</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- How It Works -->
+<div class="section">
+  <div class="section-header">
+    <div><h2>How It Works</h2></div>
+  </div>
+  <div class="promo-grid">
+    <div class="card" style="padding:1.5rem;text-align:center;">
+      <div style="font-size:3rem;margin-bottom:1rem;">🔍</div>
+      <h3>Browse & Choose</h3>
+      <p>Explore our menu and pick your favourite Kenyan meals from local vendors.</p>
+    </div>
+    <div class="card" style="padding:1.5rem;text-align:center;">
+      <div style="font-size:3rem;margin-bottom:1rem;">📱</div>
+      <h3>Pay via M-Pesa</h3>
+      <p>Send payment to the vendor's till number and enter your transaction code.</p>
+    </div>
+    <div class="card" style="padding:1.5rem;text-align:center;">
+      <div style="font-size:3rem;margin-bottom:1rem;">🚀</div>
+      <h3>Get it Delivered</h3>
+      <p>Track your order in real-time as the vendor ships it to your location.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>© 2026<strong>FoodoraHub</strong> — Kenyan Food Delivery Platform 🇰🇪</p>
+  <p style="margin-top:.5rem;font-size:.8rem;">Made with ❤️ for Kenya</p>
+</footer>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

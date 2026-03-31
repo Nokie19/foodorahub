@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order #{{ order.order_id }} — FoodoraHub</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body data-page="order-summary">
+
+<nav class="navbar">
+  <a href="{{ url_for('index') }}" class="nav-logo">
+    <svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="18" fill="#1a7a4a"/><text x="18" y="24" text-anchor="middle" font-size="20" fill="white">🍽</text></svg>
+    Foodora<span class="logo-dot">Hub</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="{{ url_for('index') }}" class="hide-mobile">Home</a></li>
+    <li><a href="{{ url_for('menu') }}">Menu</a></li>
+    <li>
+      <a href="{{ url_for('cart') }}" class="nav-cart">🛒 Cart
+        <span class="cart-badge" {% if cart_count == 0 %}style="display:none"{% endif %}>{{ cart_count }}</span>
+      </a>
+    </li>
+    {% if session.get('name') %}
+    <li class="nav-user hide-mobile"><div class="avatar">{{ session['name'][0].upper() }}</div>{{ session['name'].split()[0] }}</li>
+    <li><a href="{{ url_for('logout') }}">Logout</a></li>
+    {% endif %}
+  </ul>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}<div class="flashes">{% for c,m in messages %}<div class="flash {{ c }}"><span class="flash-icon">{% if c == 'success' %}✓{% else %}⚠{% endif %}</span>{{ m }}</div>{% endfor %}</div>{% endif %}
+{% endwith %}
+
+<input type="hidden" id="orderId" value="{{ order.order_id }}">
+
+<div style="background: linear-gradient(135deg, var(--green-dark), var(--green)); padding: 2.5rem 2rem; color: white; text-align: center;">
+  <div style="font-size:3rem;margin-bottom:.5rem;">✅</div>
+  <h1 style="color:white;font-size:2rem;">Order Placed!</h1>
+  <p style="color:rgba(255,255,255,.85);">Order #{{ order.order_id }} — {{ order.created_at.strftime('%d %b %Y, %H:%M') }}</p>
+</div>
+
+<div class="section" style="max-width:800px;margin:0 auto;">
+
+  <!-- Status Stepper -->
+  <div class="card" style="padding:1.5rem;margin-bottom:1.5rem;">
+    <h3 style="margin-bottom:1rem;">📦 Order Status</h3>
+    {% set statuses = ['Pending', 'Paid via M-Pesa', 'Shipped', 'Delivered'] %}
+    {% set current_idx = statuses.index(order.status) if order.status in statuses else 0 %}
+    <div class="order-stepper">
+      {% for st in statuses %}
+      {% set idx = loop.index0 %}
+      <div class="step {% if idx < current_idx %}done{% elif idx == current_idx %}active{% endif %}">
+        <div class="step-dot">
+          {% if idx < current_idx %}✓{% else %}{{ loop.index }}{% endif %}
+        </div>
+        <div class="step-label">{{ st.replace(' via M-Pesa', '') }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div style="text-align:center;margin-top:.5rem;">
+      <span class="badge
+        {% if order.status == 'Pending' %}badge-pending
+        {% elif 'Paid' in order.status %}badge-paid
+        {% elif order.status == 'Shipped' %}badge-shipped
+        {% else %}badge-delivered{% endif %}"
+        style="font-size:.9rem;padding:.35rem 1rem;">
+        {{ order.status }}
+      </span>
+    </div>
+    {% if order.status not in ('Delivered',) %}
+    <p style="text-align:center;margin-top:.75rem;font-size:.85rem;color:var(--text-muted);">
+      ⏱ Estimated delivery: 30–60 minutes
+    </p>
+    {% endif %}
+  </div>
+
+  <!-- Order Details -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem;" class="details-grid">
+    <div class="card" style="padding:1.25rem;">
+      <h4 style="margin-bottom:.75rem;color:var(--green);">🧾 Payment Info</h4>
+      <table style="width:100%;">
+        <tr><td style="padding:.3rem 0;color:var(--text-muted);font-size:.88rem;">Method</td><td style="font-weight:600;">{{ order.method }}</td></tr>
+        <tr><td style="padding:.3rem 0;color:var(--text-muted);font-size:.88rem;">Status</td>
+          <td><span class="badge badge-paid">{{ order.pay_status }}</span></td></tr>
+        {% if order.mpesa_code %}
+        <tr><td style="padding:.3rem 0;color:var(--text-muted);font-size:.88rem;">Code</td>
+          <td style="font-family:monospace;font-weight:600;letter-spacing:1px;">{{ order.mpesa_code }}</td></tr>
+        {% endif %}
+        <tr><td style="padding:.3rem 0;color:var(--text-muted);font-size:.88rem;">Total</td>
+          <td style="font-weight:700;color:var(--green);font-size:1.1rem;">KES {{ "%.0f"|format(order.total_price) }}</td></tr>
+      </table>
+    </div>
+    <div class="card" style="padding:1.25rem;">
+      <h4 style="margin-bottom:.75rem;color:var(--green);">🏪 Vendor</h4>
+      <p style="font-weight:600;margin-bottom:.3rem;">{{ order.vendor_name }}</p>
+      <p style="font-size:.88rem;color:var(--text-muted);">Till: {{ order.till_number }}</p>
+      <p style="font-size:.88rem;color:var(--text-muted);margin-top:.5rem;">Customer: {{ order.customer_name }}</p>
+    </div>
+  </div>
+
+  <!-- Items -->
+  <div class="card" style="padding:1.5rem;margin-bottom:1.5rem;">
+    <h3 style="margin-bottom:1rem;">🍽️ Items Ordered</h3>
+    {% for item in items %}
+    <div style="display:flex;align-items:center;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--gray-100);">
+      {% if item.image_path %}
+      <img src="{{ url_for('static', filename=item.image_path) }}" alt="{{ item.name }}"
+           style="width:56px;height:56px;object-fit:cover;border-radius:8px;">
+      {% else %}
+      <div style="width:56px;height:56px;background:var(--green-light);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;">🍲</div>
+      {% endif %}
+      <div style="flex:1;">
+        <div style="font-weight:600;">{{ item.name }}</div>
+        <div style="font-size:.85rem;color:var(--text-muted);">Qty: {{ item.quantity }} × KES {{ "%.0f"|format(item.unit_price) }}</div>
+      </div>
+      <div style="font-weight:700;color:var(--green);">KES {{ "%.0f"|format(item.quantity * item.unit_price) }}</div>
+    </div>
+    {% endfor %}
+    <div style="display:flex;justify-content:space-between;padding-top:1rem;font-weight:700;font-size:1.1rem;">
+      <span>Total</span>
+      <span style="color:var(--green);">KES {{ "%.0f"|format(order.total_price) }}</span>
+    </div>
+  </div>
+
+  <!-- Ratings (only if delivered and not yet rated) -->
+  {% if order.status == 'Delivered' %}
+  <div class="card" style="padding:1.5rem;margin-bottom:1.5rem;">
+    <h3 style="margin-bottom:1rem;">⭐ Rate Your Experience</h3>
+    {% for item in items %}
+    {% if not already_rated.get(item.food_id) %}
+    <div style="border:1px solid var(--gray-200);border-radius:var(--radius-sm);padding:1rem;margin-bottom:1rem;">
+      <div style="font-weight:600;margin-bottom:.75rem;">{{ item.name }}</div>
+      <form method="POST" action="{{ url_for('rate') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="food_id" value="{{ item.food_id }}">
+        <input type="hidden" name="order_id" value="{{ order.order_id }}">
+        <input type="hidden" name="stars" value="0" id="stars-{{ item.food_id }}">
+        <div class="star-widget" data-food="{{ item.food_id }}">
+          {% for i in range(1, 6) %}
+          <span class="s" data-val="{{ i }}">★</span>
+          {% endfor %}
+        </div>
+        <div class="form-group" style="margin-top:.75rem;margin-bottom:.75rem;">
+          <textarea name="comment" placeholder="Share your thoughts about this dish…" style="min-height:70px;"></textarea>
+        </div>
+        <button type="submit" class="btn btn-gold btn-sm">Submit Rating</button>
+      </form>
+    </div>
+    {% else %}
+    <div style="padding:.75rem;background:var(--green-light);border-radius:8px;margin-bottom:.75rem;font-size:.88rem;">
+      ✓ You've already rated <strong>{{ item.name }}</strong>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+    <a href="{{ url_for('menu') }}" class="btn btn-outline">← Order More Food</a>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">🏠 Go Home</a>
+  </div>
+</div>
+
+<footer>
+  <p>© 2026 <strong>FoodoraHub</strong> — Kenyan Food Delivery 🇰🇪</p>
+</footer>
+
+<style>
+  @media(max-width:600px) { .details-grid { grid-template-columns: 1fr !important; } }
+</style>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
